@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0d0f14"
+    android:padding="32dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
+
+        <!-- Login Panel -->
+        <LinearLayout
+            android:id="@+id/loginPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ADMIN ACCESS"
+                android:textColor="#7c5cfc"
+                android:textSize="11sp"
+                android:letterSpacing="0.15"
+                android:fontFamily="monospace"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Enter PIN"
+                android:textColor="#e8eaf0"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="24dp" />
+
+            <EditText
+                android:id="@+id/pinInput"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:hint="PIN"
+                android:textColorHint="#6b7280"
+                android:textColor="#e8eaf0"
+                android:inputType="numberPassword"
+                android:background="@drawable/input_bg"
+                android:padding="16dp"
+                android:textSize="18sp"
+                android:gravity="center"
+                android:layout_marginBottom="12dp" />
+
+            <TextView
+                android:id="@+id/statusText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#ef4444"
+                android:textSize="13sp"
+                android:layout_marginBottom="16dp"
+                android:text="" />
+
+            <Button
+                android:id="@+id/loginBtn"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="Unlock"
+                android:backgroundTint="#7c5cfc"
+                android:textColor="#ffffff"
+                android:textStyle="bold"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/cancelBtn"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Cancel"
+                android:backgroundTint="#252932"
+                android:textColor="#6b7280" />
+
+        </LinearLayout>
+
+        <!-- Admin Panel (hidden until logged in) -->
+        <LinearLayout
+            android:id="@+id/adminPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ADMIN PANEL"
+                android:textColor="#7c5cfc"
+                android:textSize="11sp"
+                android:letterSpacing="0.15"
+                android:fontFamily="monospace"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Kiosk Controls"
+                android:textColor="#e8eaf0"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="28dp" />
+
+            <Button
+                android:id="@+id/reloadBtn"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="Return to Printer"
+                android:backgroundTint="#161920"
+                android:textColor="#22c55e"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/changePinBtn"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="Change PIN"
+                android:backgroundTint="#161920"
+                android:textColor="#a98bff"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/exitAppBtn"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="Exit App"
+                android:backgroundTint="#161920"
+                android:textColor="#ef4444" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

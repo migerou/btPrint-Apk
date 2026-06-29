@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>BT Receipt Printer</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f14;
+      --panel:     #161920;
+      --border:    #252932;
+      --accent:    #7c5cfc;
+      --accent2:   #a98bff;
+      --success:   #22c55e;
+      --danger:    #ef4444;
+      --warn:      #f59e0b;
+      --text:      #e8eaf0;
+      --muted:     #6b7280;
+      --receipt:   #1a1d24;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .shell {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 0 20px 20px;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 0 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .header-icon svg { width: 20px; height: 20px; fill: white; }
+
+    .header-text h1 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .header-text p {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: 'IBM Plex Mono', monospace;
+      margin-top: 1px;
+    }
+
+    .conn-pill {
+      margin-left: auto;
+      font-size: 11px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: var(--border);
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .conn-pill.connected { background: rgba(34,197,94,0.15); color: var(--success); }
+    .conn-pill.error     { background: rgba(239,68,68,0.15);  color: var(--danger); }
+
+    /* ── Status bar ── */
+    .status-bar {
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 0.3s;
+    }
+
+    .status-bar.ok     { border-color: rgba(34,197,94,0.4);  color: var(--success); }
+    .status-bar.err    { border-color: rgba(239,68,68,0.4);  color: var(--danger);  }
+    .status-bar.busy   { border-color: rgba(124,92,252,0.4); color: var(--accent2); }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* ── Receipt preview ── */
+    .receipt-wrap {
+      flex: 1;
+      overflow-y: auto;
+      margin-top: 14px;
+    }
+
+    .receipt {
+      background: var(--receipt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 16px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      line-height: 1.7;
+      color: #c9cdd8;
+      white-space: pre;
+    }
+
+    .receipt-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .receipt .r-center { display: block; text-align: center; }
+    .receipt .r-big    { font-size: 16px; font-weight: 600; color: var(--text); }
+    .receipt .r-divider{ color: var(--border); }
+    .receipt .r-bold   { color: var(--text); font-weight: 600; }
+    .receipt .r-muted  { color: var(--muted); }
+
+    /* ── Actions ── */
+    .actions {
+      margin-top: 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      transition: opacity 0.2s, transform 0.1s, background 0.2s;
+      font-family: 'Inter', sans-serif;
+      letter-spacing: 0.01em;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    .btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: #6b4ef0; }
+
+    .btn-success {
+      background: rgba(34,197,94,0.12);
+      color: var(--success);
+      border: 1px solid rgba(34,197,94,0.25);
+    }
+    .btn-success:hover:not(:disabled) { background: rgba(34,197,94,0.2); }
+
+    .btn-danger {
+      background: rgba(239,68,68,0.1);
+      color: var(--danger);
+      border: 1px solid rgba(239,68,68,0.2);
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(239,68,68,0.18); }
+
+    /* spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 15px; height: 15px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    /* scrollbar */
+    .receipt-wrap::-webkit-scrollbar { width: 4px; }
+    .receipt-wrap::-webkit-scrollbar-track { background: transparent; }
+    .receipt-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24"><path d="M19 8H5a3 3 0 0 0-3 3v6h4v4h12v-4h4v-6a3 3 0 0 0-3-3zm-3 11H8v-5h8v5zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm-1-9H6v4h12V3z"/></svg>
+    </div>
+    <div class="header-text">
+      <h1>Receipt Printer</h1>
+      <p>80mm · BT ESC/POS</p>
+    </div>
+    <div class="conn-pill" id="connPill">IDLE</div>
+  </header>
+
+  <!-- Status -->
+  <div class="status-bar" id="statusBar">
+    <span class="status-dot"></span>
+    <span id="statusText">Ready — tap Pair to connect a printer.</span>
+  </div>
+
+  <!-- Receipt Preview -->
+  <div class="receipt-wrap">
+    <div class="receipt-label">Receipt preview</div>
+    <div class="receipt" id="receiptPreview"><span class="r-center r-big">MY STORE</span>
+<span class="r-center r-muted">123 Main St, Quezon City</span>
+<span class="r-center r-muted">Tel: (02) 8123-4567</span>
+<span class="r-divider">────────────────────────────────</span>
+<span class="r-muted">Date:             <span id="prevDate">—</span></span>
+<span class="r-muted">Time:             <span id="prevTime">—</span></span>
+<span class="r-muted">Order #:          00142</span>
+<span class="r-divider">────────────────────────────────</span>
+<span class="r-bold">ITEM                         PRICE</span>
+<span class="r-divider">────────────────────────────────</span>
+Burger Meal                P 250.00
+Fries (L)                   P  80.00
+Iced Tea                    P  60.00
+<span class="r-divider">────────────────────────────────</span>
+Subtotal:                  P 390.00
+VAT (12%):                  P  46.80
+<span class="r-bold">TOTAL:                     P 436.80</span>
+<span class="r-divider">────────────────────────────────</span>
+<span class="r-center r-muted">Thank you for your purchase!</span>
+<span class="r-center r-muted">Please come again :)</span>
+</div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-primary" id="connectBtn">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.71 7.71 12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/></svg>
+      Pair &amp; Connect
+    </button>
+    <button class="btn btn-success" id="printBtn" disabled>
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 8H5a3 3 0 0 0-3 3v6h4v4h12v-4h4v-6a3 3 0 0 0-3-3zm-3 11H8v-5h8v5zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm-1-9H6v4h12V3z"/></svg>
+      Print Receipt
+    </button>
+    <button class="btn btn-danger" id="cutBtn" disabled>
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3h-3z"/></svg>
+      Cut Paper
+    </button>
+  </div>
+
+</div>
+
+<script>
+  // ── Live preview clock ──────────────────────────────────────────────────────
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('prevDate').textContent = now.toLocaleDateString();
+    document.getElementById('prevTime').textContent = now.toLocaleTimeString();
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── State ───────────────────────────────────────────────────────────────────
+  let printCharacteristic = null;
+  const PRINTER_WIDTH = 48;
+
+  const esc = {
+    init:      [0x1B, 0x40],
+    center:    [0x1B, 0x61, 0x01],
+    left:      [0x1B, 0x61, 0x00],
+    doubleOn:  [0x1B, 0x21, 0x30],
+    doubleOff: [0x1B, 0x21, 0x00],
+    boldOn:    [0x1B, 0x45, 0x01],
+    boldOff:   [0x1B, 0x45, 0x00],
+    cut:       [0x1D, 0x56, 0x41, 0x00]
+  };
+
+  // ── UI helpers ──────────────────────────────────────────────────────────────
+  const statusBar  = document.getElementById('statusBar');
+  const statusText = document.getElementById('statusText');
+  const connPill   = document.getElementById('connPill');
+  const connectBtn = document.getElementById('connectBtn');
+  const printBtn   = document.getElementById('printBtn');
+  const cutBtn     = document.getElementById('cutBtn');
+
+  function setStatus(msg, type = '') {
+    statusBar.className = 'status-bar' + (type ? ' ' + type : '');
+    statusText.innerHTML = msg;
+  }
+
+  function setBusy(btn, loading = true) {
+    if (loading) {
+      btn._label = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner"></span> Working…';
+      btn.disabled = true;
+    } else {
+      btn.innerHTML = btn._label || btn.innerHTML;
+      btn.disabled = false;
+    }
+  }
+
+  function setConnected(deviceName) {
+    connPill.textContent = 'CONNECTED';
+    connPill.className = 'conn-pill connected';
+    printBtn.disabled = false;
+    cutBtn.disabled = false;
+    setStatus(`Connected to <strong>${deviceName || 'Printer'}</strong>`, 'ok');
+  }
+
+  function setDisconnected() {
+    connPill.textContent = 'IDLE';
+    connPill.className = 'conn-pill';
+    printBtn.disabled = true;
+    cutBtn.disabled = true;
+    printCharacteristic = null;
+  }
+
+  // ── ESC/POS helpers ─────────────────────────────────────────────────────────
+  function formatRow(left, right) {
+    const spaces = PRINTER_WIDTH - left.length - right.length;
+    return left + ' '.repeat(Math.max(1, spaces)) + right + '\n';
+  }
+
+  function textToBytes(str) {
+    return Array.from(new TextEncoder().encode(str));
+  }
+
+  async function writeToPrinter(data) {
+    const CHUNK = 20;
+    for (let i = 0; i < data.length; i += CHUNK) {
+      await printCharacteristic.writeValue(new Uint8Array(data.slice(i, i + CHUNK)));
+      await new Promise(r => setTimeout(r, 30));
+    }
+  }
+
+  async function findWritableCharacteristic(server) {
+    const services = await server.getPrimaryServices();
+    for (const svc of services) {
+      const chars = await svc.getCharacteristics();
+      for (const c of chars) {
+        if (c.properties.write || c.properties.writeWithoutResponse) return c;
+      }
+    }
+    throw new Error('No writable characteristic found on this device.');
+  }
+
+  // ── Connect ─────────────────────────────────────────────────────────────────
+  connectBtn.addEventListener('click', async () => {
+    try {
+      setBusy(connectBtn, true);
+      setStatus('Scanning for Bluetooth devices…', 'busy');
+
+      const device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [
+          0xFFE0, 0xFF00, 0x18F0,
+          '0000ff00-0000-1000-8000-00805f9b34fb',
+          '0000ffe0-0000-1000-8000-00805f9b34fb',
+        ]
+      });
+
+      setStatus('Connecting to GATT server…', 'busy');
+      const server = await device.gatt.connect();
+      printCharacteristic = await findWritableCharacteristic(server);
+
+      device.addEventListener('gattserverdisconnected', () => {
+        setDisconnected();
+        setStatus('Printer disconnected.', 'err');
+        connPill.className = 'conn-pill error';
+        connPill.textContent = 'LOST';
+      });
+
+      setConnected(device.name);
+    } catch (err) {
+      setStatus(`${err.message}`, 'err');
+      connPill.textContent = 'ERROR';
+      connPill.className = 'conn-pill error';
+    } finally {
+      setBusy(connectBtn, false);
+    }
+  });
+
+  // ── Print ────────────────────────────────────────────────────────────────────
+  printBtn.addEventListener('click', async () => {
+    if (!printCharacteristic) return;
+    try {
+      setBusy(printBtn, true);
+      setStatus('Sending to printer…', 'busy');
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString();
+      const timeStr = now.toLocaleTimeString();
+
+      const payload = [
+        ...esc.init,
+        ...esc.center,
+        ...esc.doubleOn,
+        ...textToBytes('MY STORE\n'),
+        ...esc.doubleOff,
+        ...textToBytes('123 Main St, Quezon City\n'),
+        ...textToBytes('Tel: (02) 8123-4567\n'),
+        ...textToBytes('--------------------------------\n'),
+        ...esc.left,
+        ...textToBytes(formatRow('Date:', dateStr)),
+        ...textToBytes(formatRow('Time:', timeStr)),
+        ...textToBytes(formatRow('Order #:', '00142')),
+        ...textToBytes('--------------------------------\n'),
+        ...esc.boldOn,
+        ...textToBytes(formatRow('ITEM', 'PRICE')),
+        ...esc.boldOff,
+        ...textToBytes('--------------------------------\n'),
+        ...textToBytes(formatRow('Burger Meal', 'P 250.00')),
+        ...textToBytes(formatRow('Fries (L)', 'P  80.00')),
+        ...textToBytes(formatRow('Iced Tea', 'P  60.00')),
+        ...textToBytes('--------------------------------\n'),
+        ...textToBytes(formatRow('Subtotal:', 'P 390.00')),
+        ...textToBytes(formatRow('VAT (12%):', 'P  46.80')),
+        ...esc.boldOn,
+        ...textToBytes(formatRow('TOTAL:', 'P 436.80')),
+        ...esc.boldOff,
+        ...textToBytes('--------------------------------\n'),
+        ...esc.center,
+        ...textToBytes('Thank you for your purchase!\n'),
+        ...textToBytes('Please come again :)\n'),
+        ...textToBytes('\n\n\n'),
+        ...esc.cut,
+      ];
+
+      await writeToPrinter(payload);
+      setStatus('Receipt printed successfully.', 'ok');
+    } catch (err) {
+      setStatus(`Print failed: ${err.message}`, 'err');
+    } finally {
+      setBusy(printBtn, false);
+    }
+  });
+
+  // ── Cut ──────────────────────────────────────────────────────────────────────
+  cutBtn.addEventListener('click', async () => {
+    if (!printCharacteristic) return;
+    try {
+      setBusy(cutBtn, true);
+      setStatus('Sending cut command…', 'busy');
+      await writeToPrinter([...esc.init, 0x0A, 0x0A, 0x0A, ...esc.cut]);
+      setStatus('Paper cut.', 'ok');
+    } catch (err) {
+      setStatus(`Cut failed: ${err.message}`, 'err');
+    } finally {
+      setBusy(cutBtn, false);
+    }
+  });
+
+  // ── Android bridge (JavascriptInterface) ────────────────────────────────────
+  // Called by native KioskBridge.onBluetoothPermissionResult()
+  window.onBluetoothReady = function () {
+    setStatus('Bluetooth ready — tap Pair to connect.', '');
+  };
+</script>
+</body>
+</html>
